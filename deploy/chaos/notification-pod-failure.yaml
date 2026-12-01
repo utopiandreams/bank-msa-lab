@@ -1,0 +1,18 @@
+# 12주 차 첫 장애 주입 (2026-12-02): notification 파드를 60초 동안 "고장" 상태로 만든다
+# - pod-failure: 파드를 지우지 않고 컨테이너를 아무것도 안 하는 pause 이미지로 바꿔 둔다 → 60초 동안 소비가 멈춤
+#   (pod-kill은 지우자마자 Deployment가 새 파드를 띄워 몇 초 만에 회복돼서 "쌓였다 따라잡는" 장면이 짧다)
+# - duration이 지나면 Chaos Mesh가 원래 이미지로 되돌린다. 이 객체를 지워도 즉시 되돌린다
+# - 이 폴더는 Argo CD가 동기화하지 않는다: 실험은 "켜 두는 상태"가 아니라 필요할 때 넣는 주문서 (나중엔 chaos-control이 넣음)
+apiVersion: chaos-mesh.org/v1alpha1
+kind: PodChaos
+metadata:
+  name: notification-pod-failure
+  namespace: bank
+spec:
+  action: pod-failure
+  mode: one
+  selector:
+    namespaces: [bank]
+    labelSelectors:
+      app.kubernetes.io/name: notification
+  duration: "60s"
