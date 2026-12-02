@@ -1,0 +1,37 @@
+spring:
+  application:
+    name: chaos-control
+  lifecycle:
+    timeout-per-shutdown-phase: 30s
+
+# 실험 지휘 설정 (ChaosControlProperties, ADR-0007)
+chaos-control:
+  namespace: bank                                        # 주문서를 만드는 곳 = 장애 대상 네임스페이스 (RBAC도 여기만)
+  prometheus-url: http://kps-prometheus.monitoring:9090  # 회복 확인 질의. 맥북에서 돌릴 땐 port-forward 주소로 덮어쓴다
+  tick-interval-ms: 3000                                 # 진행 중인 실험을 이 간격으로 한 단계씩 (주문서 상태 확인 · 회복 질의)
+  inject-timeout: 30s                                    # 주문서를 만들고 이 안에 장애가 걸리지 않으면 실패 (대상 파드 없음 등)
+  release-grace: 60s                                     # duration이 지나고도 이만큼 해제가 안 보이면 주문서를 지워 강제로 푼다
+
+management:
+  # 다른 서비스와 같다: actuator는 관리 포트(공통 차트가 MANAGEMENT_SERVER_PORT로 덮어씀), 프로브는 앱 포트 /livez·/readyz
+  server:
+    port: 8081
+  endpoints:
+    web:
+      exposure:
+        include: health, info, prometheus
+  endpoint:
+    health:
+      probes:
+        enabled: true
+        add-additional-paths: true
+  metrics:
+    tags:
+      application: ${spring.application.name}
+
+server:
+  shutdown: graceful
+
+logging:
+  pattern:
+    correlation: "[trace_id=%X{trace_id:-} span_id=%X{span_id:-}] "
