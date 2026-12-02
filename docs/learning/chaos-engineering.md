@@ -28,4 +28,4 @@
 - 💡 맥북 kubectl은 관리자 인증서라 뭐든 된다. 파드 안 chaos-control은 **파드에 붙은 신분증(ServiceAccount 토큰, `/var/run/secrets/kubernetes.io/serviceaccount/token`)**으로 API 서버에 요청한다. 이 신분증에 "bank 네임스페이스의 PodChaos·NetworkChaos 만들기·조회·지우기만"을 붙이는 것이 RBAC (Role + RoleBinding)
   - 이유: 패널이 뚫려도 DB 삭제·다른 네임스페이스 접근이 안 되게 (최소 권한, 폭발 반경)
 - 🎤 Role과 ClusterRole 차이? / 파드가 탈취되면 무엇까지 할 수 있나? / 기본 ServiceAccount 토큰을 마운트하지 않게 하려면? (`automountServiceAccountToken: false`)
-- 📎 (T-1 구현 때 차트 경로를 채운다)
+- 📎 `deploy/helm/spring-service/templates/rbac.yaml`, `deploy/apps/chaos-control/values.yaml` (rbac.rules). 확인 (2026-12-03): `kubectl auth can-i ... --as=system:serviceaccount:bank:chaos-control` → podchaos 만들기 yes / 파드 지우기 no / Secret 읽기 no / 다른 네임스페이스 no

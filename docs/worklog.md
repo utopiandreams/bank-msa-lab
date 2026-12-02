@@ -580,6 +580,27 @@
 **다음**
 - API 서버 호출 방식 결정 → ADR-0007 → T-1: chaos-control 뼈대 + "notification 죽이기" (`POST /experiments`, `GET /experiments/{id}`, Prometheus로 회복 확인, RBAC)
 
+## 2026-12-03 (새벽) · 12주 차 T-1: chaos-control 뼈대 + "notification 죽이기"
+
+**한 일**
+- ADR-0007 (어제 설계 + API 서버 호출은 fabric8, 개발자 결정)
+- `services/chaos-control`: 시나리오(주문서 + 회복 조건 + 장애 시간 + 회복 대기) → 실험 상태 머신(주입 중 → 장애 걸림 → 회복 확인 중 → 회복 / 회복 실패 / 실험 실패), 3초마다 한 곳(tick)에서 진행. Chaos Mesh 주문서는 `GenericKubernetesResource`로, 걸림·해제 시각은 주문서 status의 Apply·Recover 기록에서. 장애 중에도 지표 기록(판정은 해제 뒤). 끝나면 주문서 삭제
+- 배포: 공통 차트에 `serviceAccount.create` + `rbac.rules` (켠 서비스만 렌더링, 다른 6개 서비스 매니페스트 불변을 `helm template` 전후 비교로 확인). Role = bank의 podchaos·networkchaos 만들기·조회·지우기만
+- 클러스터 확인: `can-i` podchaos 만들기 yes / 파드 지우기·Secret 읽기·다른 네임스페이스 no. `POST /experiments` → 장애 중 랙 0 → 2 → 5 → 8 → 11, 해제 후 **회복 17.6초** (맥북 로컬 실행 18.1초, 손으로 15초), 남은 주문서 없음
+
+**결정**
+- 테스트 코드 없음 (개발자: 실험 도구라 클러스터에서 실제로 돌려 확인)
+- (Claude) 실험 기록은 메모리, 장애 시간·회복 대기는 10~600초만 허용, 트레이싱 끔(3초 스케줄러 잡음), 메모리 384Mi
+
+**버그·트러블슈팅**
+- Kotlin KDoc 안의 `deploy/chaos/*.yaml`이 중첩 주석 시작(`/*`)으로 읽혀 컴파일 실패. 문자열 템플릿 `$field는`은 한글까지 변수 이름으로 읽음 → `${field}`
+- 맥북 기본 `java`가 21이라 Java 25로 빌드한 jar가 안 뜸 (class file 69) → corretto-25로 실행
+- 새 서비스 등록(settings.gradle.kts)은 CI "빌드 공통 파일" 규칙에 걸려 7개 서비스 전부 재빌드·재시작 (예상대로)
+
+**다음**
+- 다음 조각 후보: SSE로 진행 상황 밀어 주기(패널용) / 두 번째 시나리오 "외부 은행 3초 지연"(NetworkChaos 또는 bank-mock 스위치, 회복 조건 = 끝나지 않은 송금 0) / k6 TestRun을 시나리오에 붙이기(부하 + 장애 한 세트)
+- reconciliation 재시작 6회로 늘어남 (백로그 "손풀기에서 넘긴 것")
+
 ---
 
 ## 이력서 소재 (계속 갱신)

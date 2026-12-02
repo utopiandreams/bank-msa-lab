@@ -200,7 +200,9 @@
   - [ ] SLO 정의(개발자) + 서비스 경보(송금 에러율·p99, Outbox 적체, 결과 불명 체류). 경보를 서비스 values에 몇 줄로 쓰는 틀은 그때 결정
 
 ### Phase 4. 장애 실험 컨트롤 패널 (12~13주) — 끝나면 시연 가능
-- [ ] 12주: ~~k6-operator·Chaos Mesh 설치~~ (2026-11-25 앞당겨 설치: Chaos Mesh는 annotation 붙은 bank 네임스페이스에만. 첫 장애 주입 2026-12-02: notification pod-failure 60초 → 랙 0→11→0), `chaos-control`이 TestRun·PodChaos·NetworkChaos 생성, 각 서비스에 실험 스위치 API(락 전략, 멱등 처리, 서킷 브레이커 on/off), RBAC으로 실험 네임스페이스만 접근
+- [ ] 12주: ~~k6-operator·Chaos Mesh 설치~~ (2026-11-25 앞당겨 설치: Chaos Mesh는 annotation 붙은 bank 네임스페이스에만. 첫 장애 주입 2026-12-02: notification pod-failure 60초 → 랙 0→11→0)
+  - [x] ADR-0007 (2026-12-02~03): 시나리오 = 주문서 + 지켜볼 지표 + 회복 조건 + 회복 대기, 해제가 아니라 **회복 확인**이 실험의 끝(회복 시간 = 실험 수치), 회복 대기 1분, 동시 실행 허용(겹침 표시), fabric8
+  - [x] T-1 (2026-12-03): chaos-control 뼈대 + "notification 죽이기", 공통 차트 ServiceAccount·Role, 클러스터에서 회복 17.6초 확인. 테스트 코드 없음 (개발자 결정), `chaos-control`이 TestRun·PodChaos·NetworkChaos 생성, 각 서비스에 실험 스위치 API(락 전략, 멱등 처리, 서킷 브레이커 on/off), RBAC으로 실험 네임스페이스만 접근
 - [ ] 13주: 화면 목업 확정 후 `web` 구현 — 시나리오 버튼·스위치, SSE 실시간 지표(TPS, p99, 에러율, 컨슈머 랙, 파드 상태), Grafana 임베드, 잔액 정합성 지표. Phase 2 시나리오(동시 출금, 중복 메시지)를 버튼으로 이전
 
 ### Phase 5. 장애와 성능 (14~17주) — 실험마다 패널에 버튼 추가
