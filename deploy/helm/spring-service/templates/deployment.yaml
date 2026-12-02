@@ -25,6 +25,9 @@ spec:
         {{- include "spring-service.labels" . | nindent 8 }}
     spec:
       terminationGracePeriodSeconds: {{ .Values.shutdown.terminationGracePeriodSeconds }}
+      {{- if .Values.serviceAccount.create }}
+      serviceAccountName: {{ include "spring-service.name" . }}   # templates/rbac.yaml
+      {{- end }}
       securityContext:
         runAsNonRoot: true
         runAsUser: 10001

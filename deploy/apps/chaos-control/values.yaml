@@ -1,0 +1,41 @@
+# chaos-control 배포 설정: 장애 실험 지휘 (ADR-0007). 공통 차트 기본값 위에 덮어쓴다.
+name: chaos-control
+
+image:
+  repository: ghcr.io/utopiandreams/chaos-control
+  # CI(.github/workflows/services.yaml)가 빌드할 때마다 커밋 해시로 고쳐서 커밋한다. 손으로 고치지 않는다.
+  # 첫 push 전에는 이미지가 없어 잠깐 ImagePullBackOff → CI가 태그를 커밋하면 풀린다
+  tag: "initial"
+
+# 쿠버네티스 API를 부른다 → 전용 ServiceAccount + bank 네임스페이스 Role (ADR-0007 결정 6).
+# Chaos Mesh 주문서(podchaos·networkchaos) 만들기·조회·지우기만. 파드·Secret·Deployment 등은 못 건드린다
+# 확인: kubectl auth can-i create podchaos.chaos-mesh.org -n bank --as=system:serviceaccount:bank:chaos-control  → yes
+#       kubectl auth can-i delete pods -n bank --as=system:serviceaccount:bank:chaos-control                     → no
+serviceAccount:
+  create: true
+rbac:
+  rules:
+    - apiGroups: ["chaos-mesh.org"]
+      resources: ["podchaos", "networkchaos"]
+      verbs: ["create", "get", "list", "watch", "delete"]
+
+env:
+  CHAOS_CONTROL_PROMETHEUS_URL: http://kps-prometheus.monitoring:9090
+
+# 트레이싱 끔: 3초마다 API 서버·Prometheus를 부르는 스케줄러뿐이라 잡음만 생긴다. 에이전트가 안 붙으니 메모리도 덜 쓴다
+tracing:
+  enabled: false
+
+# DB·Kafka 없는 작은 서비스라 공통 기본값(640Mi)보다 작게. 부족하면 실측 후 올린다
+resources:
+  requests:
+    cpu: 50m
+    memory: 384Mi
+  limits:
+    memory: 384Mi
+
+# 외부에 열지 않는다: 지금은 port-forward로 curl, 13주 차 web 패널이 붙을 때 정한다
+#   kubectl -n bank port-forward deploy/chaos-control 18090:8080
+#   curl -XPOST localhost:18090/experiments -H 'Content-Type: application/json' -d '{"scenario":"notification-down"}'
+ingress:
+  enabled: false

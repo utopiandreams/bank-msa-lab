@@ -1,0 +1,36 @@
+{{- if .Values.serviceAccount.create }}
+# 이 서비스 전용 신분증. 파드 안 프로그램은 이 토큰(/var/run/secrets/kubernetes.io/serviceaccount/token)으로 API 서버에 요청한다
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: {{ include "spring-service.name" . }}
+  labels:
+    {{- include "spring-service.labels" . | nindent 4 }}
+{{- if .Values.rbac.rules }}
+---
+# 이 네임스페이스 안에서만 유효한 권한 (최소 권한: values의 rbac.rules만)
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: {{ include "spring-service.name" . }}
+  labels:
+    {{- include "spring-service.labels" . | nindent 4 }}
+rules:
+  {{- toYaml .Values.rbac.rules | nindent 2 }}
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: {{ include "spring-service.name" . }}
+  labels:
+    {{- include "spring-service.labels" . | nindent 4 }}
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: {{ include "spring-service.name" . }}
+subjects:
+  - kind: ServiceAccount
+    name: {{ include "spring-service.name" . }}
+    namespace: {{ .Release.Namespace }}
+{{- end }}
+{{- end }}

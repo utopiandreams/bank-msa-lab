@@ -395,10 +395,11 @@ GitOps 함정 메모:
 | Redis exporter (별도 Deployment, redis 재시작 없이) | `deploy/platform/redis/redis-exporter.yaml` | `redis_up` |
 | Garage 지표 (관리 포트 3903) | `deploy/platform/monitoring/garage-pod-monitor.yaml` | `api_s3_*` |
 | **k6-operator** 1.7.0 | `deploy/argocd/apps/k6-operator.yaml` | TestRun CRD. 시험 실행은 남음 |
-| **Chaos Mesh** 2.8.8 (controller 1대, dashboard 인증 끔, DNS 서버 끔) | `deploy/argocd/apps/chaos-mesh.yaml` | `kubectl -n chaos-mesh port-forward svc/chaos-dashboard 2333`. 실제 주입 시험은 남음 |
+| **Chaos Mesh** 2.8.8 (controller 1대, dashboard 인증 끔, DNS 서버 끔) | `deploy/argocd/apps/chaos-mesh.yaml` | `kubectl -n chaos-mesh port-forward svc/chaos-dashboard 2333`. 첫 주입 2026-12-02 (notification pod-failure, `deploy/chaos/`) |
 
 결정과 함정:
 - Chaos Mesh는 `enableFilterNamespace` + bank 네임스페이스 annotation(`deploy/platform/chaos`, Delete=false·Prune=false)으로 **bank에만** 장애를 건다. k3s containerd 소켓은 `/run/k3s/containerd/containerd.sock`
+- **chaos-control** (2026-12-03, ADR-0007): 패널 버튼 뒤에서 Chaos Mesh 주문서를 만드는 서비스. 쿠버네티스 API를 부르는 첫 앱이라 공통 차트에 `serviceAccount.create` + `rbac.rules`를 추가했다 (켠 서비스만 렌더링: 다른 서비스 매니페스트는 그대로임을 `helm template` 전후 비교로 확인). 권한은 **bank 네임스페이스 Role**로 `chaos-mesh.org`의 podchaos·networkchaos 만들기·조회·지우기만 (ClusterRole 아님). 확인 명령은 `deploy/apps/chaos-control/values.yaml` 주석. `deploy/chaos/` 폴더는 Argo CD가 동기화하지 않는다 (실험은 켜 두는 상태가 아니라 그때 넣는 주문서)
 - Chaos Mesh 웹훅 인증서는 helm 템플릿이 무작위로 만든다 → Argo CD `ignoreDifferences` + `RespectIgnoreDifferences` (없으면 영원히 OutOfSync)
 - Alloy 필터를 컨테이너 이름으로 걸었다가 안 걸림 (공통 차트의 컨테이너 이름은 전부 `app`) → app 라벨로
 - 메모리 추가(요청 기준): Loki 256Mi, Alloy 64Mi × 6, Chaos Mesh 약 260Mi, Alertmanager 32Mi, k6-operator 64Mi, exporter 16Mi → 약 1GB
