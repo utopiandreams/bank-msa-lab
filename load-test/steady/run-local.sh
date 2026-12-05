@@ -1,6 +1,7 @@
 #!/bin/bash
-# 평소 트래픽 반복 실행기 (2026-11-26 운영 모드). 보통은 직접 부르지 않고 steadyctl.sh(= Raycast "Bank Traffic")가
-# ~/.bank-lab/steady/run/ 에 복사해 launchd(맥 서비스 관리자)로 돌린다: 터미널을 닫아도, 맥을 재시작해도 계속 돈다.
+# 평소 트래픽 반복 실행기 (2026-11-26 운영 모드). 2026-12-05부터 집 노트북 bank-cp3에서 systemd로 돈다 (cp3/install.sh).
+# 맥북이 잠들면 끊기던 문제 때문에 옮겼다. 단계 조종은 steadyctl.sh(= Raycast "Bank Traffic") 또는 패널 → 노트북의 steady-agent.py.
+# (옛 방식: steadyctl.sh가 ~/.bank-lab/steady/run/ 에 복사해 맥 launchd로 돌림)
 #
 # 왜 클러스터 밖(맥북)인가 (개발자 결정): 부하를 주는 쪽이 검사받는 시스템 안에 있으면 노드가 죽을 때 같이 죽어서
 # "시스템이 죽어 송금이 줄었다"와 "부하를 주던 쪽이 죽었다"를 구분할 수 없다 (pitfalls 43). 그리고 고객과 같은 길로 들어온다.
@@ -33,7 +34,7 @@ cleanup() {
 }
 trap cleanup INT TERM
 
-caffeinate -i -w $$ &   # 이 실행기가 도는 동안 맥이 유휴 잠자기에 들지 않게
+command -v caffeinate >/dev/null && caffeinate -i -w $ &   # 맥에서 돌 때: 실행기가 도는 동안 유휴 잠자기에 들지 않게 (노트북 리눅스엔 없음)
 
 log "시작"
 while true; do

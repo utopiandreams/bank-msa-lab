@@ -1,0 +1,13 @@
+# 평소 트래픽 조종 에이전트 (steady-agent.py): 단계를 HTTP로 읽고 바꾼다. 패널(chaos-control)이 부른다
+[Unit]
+Description=bank-msa-lab 평소 트래픽 조종 에이전트 (:6566)
+After=network-online.target
+
+[Service]
+User=ubuntu
+ExecStart=/usr/bin/python3 /opt/bank-steady/steady-agent.py
+Restart=always
+RestartSec=3
+
+[Install]
+WantedBy=multi-user.target

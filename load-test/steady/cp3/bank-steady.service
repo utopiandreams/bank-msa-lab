@@ -1,0 +1,15 @@
+# 평소 트래픽 반복 실행기 (load-test/steady/run-local.sh). 노트북이 켜져 있는 동안 계속 돈다
+[Unit]
+Description=bank-msa-lab 평소 트래픽 (k6 반복 실행기)
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+User=ubuntu
+ExecStart=/bin/bash /opt/bank-steady/run-local.sh
+Restart=always
+RestartSec=5
+KillMode=control-group
+
+[Install]
+WantedBy=multi-user.target
