@@ -12,4 +12,5 @@ data class ChaosControlProperties(
     val injectTimeout: Duration = Duration.ofSeconds(30),
     val releaseGrace: Duration = Duration.ofSeconds(60),
     val historySize: Int = 200,
+    val loadAgentUrl: String = "http://172.30.1.202:6566",
 )

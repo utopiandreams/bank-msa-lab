@@ -10,4 +10,5 @@ data class PanelSnapshot(
     val at: Instant,
     val metrics: Map<String, Double?>,
     val services: List<ServiceHealth>,
+    val load: LoadStatus?,   // 부하 단계 (노트북 에이전트, 모르면 null)
 )

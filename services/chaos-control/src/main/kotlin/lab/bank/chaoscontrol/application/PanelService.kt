@@ -14,6 +14,7 @@ import java.time.Clock
 class PanelService(
     private val queries: PanelQueries,
     private val metrics: MetricsPort,
+    private val load: LoadPort,
     private val events: ApplicationEventPublisher,
     private val props: ChaosControlProperties,
 ) {
@@ -29,6 +30,7 @@ class PanelService(
             at = clock.instant(),
             metrics = queries.metrics.mapValues { (_, promql) -> metrics.query(promql) },
             services = services(),
+            load = load.status(),
         )
         synchronized(this) {
             history.addLast(snapshot)

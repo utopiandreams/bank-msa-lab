@@ -45,6 +45,7 @@ class PanelStreamController(
             at = snapshot.at,
             metrics = snapshot.metrics,
             services = snapshot.services.map { it.toResponse() },
+            load = snapshot.load,
             experiments = experiments.all().take(RECENT_EXPERIMENTS).map { it.toResponse() },
         )
         emitters.forEach { if (!send(it, "snapshot", event)) emitters.remove(it) }
@@ -59,7 +60,7 @@ class PanelStreamController(
         false
     }
 
-    private fun PanelSnapshot.toResponse() = PanelSnapshotResponse(at, metrics, services.map { it.toResponse() })
+    private fun PanelSnapshot.toResponse() = PanelSnapshotResponse(at, metrics, services.map { it.toResponse() }, load)
     private fun ServiceHealth.toResponse() = ServiceResponse(name, ready, desired)
 
     companion object {

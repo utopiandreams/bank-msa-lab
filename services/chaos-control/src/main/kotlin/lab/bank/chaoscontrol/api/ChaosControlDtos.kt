@@ -1,5 +1,6 @@
 package lab.bank.chaoscontrol.api
 
+import lab.bank.chaoscontrol.application.LoadStatus
 import java.time.Instant
 
 data class StartExperimentRequest(
@@ -48,6 +49,7 @@ data class PanelEvent(
     val at: Instant,
     val metrics: Map<String, Double?>,          // 이름은 application/PanelQueries. null = 모름
     val services: List<ServiceResponse>,
+    val load: LoadStatus?,                      // 부하 단계 (모르면 null)
     val experiments: List<ExperimentResponse>,  // 최근 것부터
 )
 
@@ -60,7 +62,10 @@ data class PanelSnapshotResponse(
     val at: Instant,
     val metrics: Map<String, Double?>,
     val services: List<ServiceResponse>,
+    val load: LoadStatus?,
 )
+
+data class ChangeLoadRequest(val level: String)   // normal | 1 | 2 | 3
 
 data class ServiceResponse(
     val name: String,
