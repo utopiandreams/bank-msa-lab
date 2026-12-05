@@ -1,0 +1,21 @@
+@import "tailwindcss";
+
+/* 색은 의미로만 (CLAUDE.md 9장): 초록 정상 · 노랑 저하 · 빨강 장애 · 강조색 파랑 하나 */
+@theme static {   /* static: 클래스에서 안 쓴 색도 변수로 내보낸다 (SVG·차트가 var()로 씀) */
+  --color-page: #0b0b0b;
+  --color-surface: #191919;
+  --color-surface-2: #222222;
+  --color-hair: #303030;
+  --color-axis: #474747;
+  --color-ink: #efefef;
+  --color-ink-2: #9c9c9c;
+  --color-ink-3: #6b6b6b;
+  --color-accent: #338ced;
+  --color-series-2: #e76624;
+  --color-good: #0aac23;
+  --color-warn: #fbb315;
+  --color-crit: #dc3c3d;
+  --font-sans: system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+
+html, body { background: var(--color-page); color: var(--color-ink); font-size: 13px; }
