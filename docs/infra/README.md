@@ -400,6 +400,10 @@ GitOps 함정 메모:
 결정과 함정:
 - Chaos Mesh는 `enableFilterNamespace` + bank 네임스페이스 annotation(`deploy/platform/chaos`, Delete=false·Prune=false)으로 **bank에만** 장애를 건다. k3s containerd 소켓은 `/run/k3s/containerd/containerd.sock`
 - **chaos-control** (2026-12-03, ADR-0007): 패널 버튼 뒤에서 Chaos Mesh 주문서를 만드는 서비스. 쿠버네티스 API를 부르는 첫 앱이라 공통 차트에 `serviceAccount.create` + `rbac.rules`를 추가했다 (켠 서비스만 렌더링: 다른 서비스 매니페스트는 그대로임을 `helm template` 전후 비교로 확인). 권한은 **bank 네임스페이스 Role**로 `chaos-mesh.org`의 podchaos·networkchaos 만들기·조회·지우기만 (ClusterRole 아님). 확인 명령은 `deploy/apps/chaos-control/values.yaml` 주석. `deploy/chaos/` 폴더는 Argo CD가 동기화하지 않는다 (실험은 켜 두는 상태가 아니라 그때 넣는 주문서)
+- **web 컨트롤 패널** (2026-12-05): `http://panel.172.30.1.240.nip.io` (집 LAN, 밖에서는 Tailscale을 켜면 같은 주소). 이미지 = Node 빌드 → `nginx-unprivileged` (`web/Dockerfile`), nginx가 `/api/*`를 클러스터 안 `chaos-control` Service로 넘긴다 (`web/nginx.conf`) → chaos-control은 계속 Ingress 없음, 브라우저 입장에서는 주소 하나라 CORS 없음. Spring이 아니라 전용 차트 `deploy/helm/web` (비root·읽기 전용 루트·SA 토큰 마운트 안 함), CI는 `.github/workflows/web.yaml` (web만 바뀌면 Spring 서비스는 다시 빌드하지 않는다. Dockerfile을 `deploy/docker/`가 아니라 `web/`에 둔 이유도 이것: `deploy/docker/**`는 서비스 CI의 "전부 빌드" 규칙에 걸린다)
+  - SSE 함정: nginx는 기본으로 응답을 모았다 보낸다 → `proxy_buffering off` 없으면 3초마다 오는 장면이 몰려서 온다. `proxy_read_timeout`도 기본 60초라 늘림. Traefik은 `text/event-stream`을 그대로 흘린다 (확인: 9초에 이벤트 4개)
+  - 인증 없음: 버튼 하나로 장애를 내는 화면이라 **인터넷 공개 금지**. 공개는 Cloudflare Tunnel + Access 뒤로 (백로그)
+  - 로컬 개발: `cd web && npx pnpm@10 dev` (포트 5180, `/api` → `CHAOS_CONTROL_URL` 기본 localhost:18091). 맥북 corepack이 서명 키 오류로 pnpm을 못 받아서 `npx pnpm@10`
 - Chaos Mesh 웹훅 인증서는 helm 템플릿이 무작위로 만든다 → Argo CD `ignoreDifferences` + `RespectIgnoreDifferences` (없으면 영원히 OutOfSync)
 - Alloy 필터를 컨테이너 이름으로 걸었다가 안 걸림 (공통 차트의 컨테이너 이름은 전부 `app`) → app 라벨로
 - 메모리 추가(요청 기준): Loki 256Mi, Alloy 64Mi × 6, Chaos Mesh 약 260Mi, Alertmanager 32Mi, k6-operator 64Mi, exporter 16Mi → 약 1GB

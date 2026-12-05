@@ -29,3 +29,15 @@
   - 이유: 패널이 뚫려도 DB 삭제·다른 네임스페이스 접근이 안 되게 (최소 권한, 폭발 반경)
 - 🎤 Role과 ClusterRole 차이? / 파드가 탈취되면 무엇까지 할 수 있나? / 기본 ServiceAccount 토큰을 마운트하지 않게 하려면? (`automountServiceAccountToken: false`)
 - 📎 `deploy/helm/spring-service/templates/rbac.yaml`, `deploy/apps/chaos-control/values.yaml` (rbac.rules). 확인 (2026-12-03): `kubectl auth can-i ... --as=system:serviceaccount:bank:chaos-control` → podchaos 만들기 yes / 파드 지우기 no / Secret 읽기 no / 다른 네임스페이스 no
+
+## ⭐ 4. 패널에 실시간으로 숫자 보내기: SSE
+
+- 💡 **SSE(Server-Sent Events) = 브라우저가 연결 하나를 열어 두면 서버가 계속 한 줄씩 밀어 주는 HTTP.** 응답이 끝나지 않을 뿐 그냥 HTTP라 Ingress·프록시를 그대로 지나고, 끊기면 브라우저(`EventSource`)가 알아서 다시 붙는다
+  - 형식은 글자 그대로: `event:snapshot\ndata:{...}\n\n`. curl로도 보인다 (`curl -N .../api/stream`)
+  - 우리 구조: chaos-control이 3초마다 Prometheus에 한 번 묻고 → 연결된 화면 전부에 같은 장면을 보냄. 연결 직후엔 지난 10분(history)을 먼저 보내 차트가 비지 않게
+  - 버튼(장애 걸기)은 SSE가 아니라 따로 `POST /experiments`. 서버 → 화면 한 방향이면 SSE로 충분
+  - 비교: **폴링**(3초마다 GET) — 단순하지만 화면마다 매번 전체를 다시 묻는다 / **WebSocket** — 양방향(채팅·게임)일 때. 별도 프로토콜로 업그레이드해서 프록시 설정이 더 필요
+- 🎤 SSE와 WebSocket 차이? / 왜 폴링이 아니라 SSE? / 연결이 끊기면? (EventSource 자동 재연결 + 서버가 history를 다시 줌) / 브라우저 연결 수 제한? (HTTP/1.1은 주소당 6개 → 탭 여러 개면 막힘, HTTP/2면 하나에 여러 스트림)
+- ⚠️ 함정: **중간 프록시가 응답을 모아서 보낸다.** nginx 기본값(`proxy_buffering on`)이면 장면이 몰려서 오고, `proxy_read_timeout` 60초면 조용한 연결을 끊는다 → `web/nginx.conf`에서 끔·늘림
+- 📎 `services/chaos-control/.../api/PanelStreamController.kt`, `application/PanelService.kt`·`PanelQueries.kt`(무슨 숫자를 어떤 PromQL로), `web/src/useStream.ts`, `web/nginx.conf`
+- 🔬 (2026-12-05) 카페에서 Tailscale로 `panel.172.30.1.240.nip.io/api/stream` 9초에 이벤트 4개 (history 1 + snapshot 3). 패널 버튼 첫 실험 회복 26.0초
