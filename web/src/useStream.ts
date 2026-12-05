@@ -24,7 +24,7 @@ export function useStream() {
     })
     es.addEventListener('snapshot', (e) => {
       const data = JSON.parse((e as MessageEvent).data) as Snapshot & { experiments: Experiment[] }
-      setSnapshots((prev) => [...prev, { at: data.at, metrics: data.metrics, services: data.services }].slice(-MAX))
+      setSnapshots((prev) => [...prev, { at: data.at, metrics: data.metrics, services: data.services, load: data.load }].slice(-MAX))
       setExperiments(data.experiments)
     })
     return () => es.close()

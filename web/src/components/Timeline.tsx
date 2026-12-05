@@ -19,6 +19,10 @@ export function Timeline({ experiments, snapshots }: { experiments: Experiment[]
     if ((e.phase === 'NOT_RECOVERED' || e.phase === 'FAILED') && e.finishedAt) entries.push({ t: Date.parse(e.finishedAt), status: 'crit', text: e.phaseLabel + ': ' + (e.message ?? '') })
   }
   for (let i = 1; i < snapshots.length; i++) {
+    const before = snapshots[i - 1].load, after = snapshots[i].load
+    if (before && after && before.level !== after.level) {
+      entries.push({ t: Date.parse(snapshots[i].at), status: after.level === 'normal' ? 'idle' : 'warn', text: '부하 → ' + after.label + (after.perSecond ? ' (' + after.perSecond + '건/초)' : '') })
+    }
     const prev = Object.fromEntries(snapshots[i - 1].services.map((s) => [s.name, s]))
     for (const s of snapshots[i].services) {
       const p = prev[s.name]

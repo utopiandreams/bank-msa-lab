@@ -12,7 +12,10 @@ export type Metrics = {
 
 export type Service = { name: string; ready: number | null; desired: number | null }
 
-export type Snapshot = { at: string; metrics: Metrics; services: Service[] }
+/** 부하 단계 (집 노트북 bank-cp3의 k6). until = 평상시로 자동 복귀하는 시각 */
+export type Load = { level: 'normal' | '1' | '2' | '3'; label: string; perSecond: number | null; until: string | null; running: boolean }
+
+export type Snapshot = { at: string; metrics: Metrics; services: Service[]; load: Load | null }
 
 export type Phase = 'INJECTING' | 'FAULT_ACTIVE' | 'RECOVERING' | 'RECOVERED' | 'NOT_RECOVERED' | 'FAILED'
 
@@ -52,5 +55,15 @@ export async function startExperiment(scenario: string): Promise<Experiment> {
     body: JSON.stringify({ scenario }),
   })
   if (!res.ok) throw new Error((await res.json().catch(() => null))?.message ?? '실험 시작 실패 (' + res.status + ')')
+  return res.json()
+}
+
+export async function changeLoad(level: Load['level']): Promise<Load> {
+  const res = await fetch('/api/load', {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ level }),
+  })
+  if (!res.ok) throw new Error((await res.json().catch(() => null))?.message ?? '부하 변경 실패 (' + res.status + ')')
   return res.json()
 }

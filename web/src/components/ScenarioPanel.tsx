@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react'
-import { fetchScenarios, startExperiment, type Experiment, type Scenario } from '../api'
+import { fetchScenarios, startExperiment, type Experiment, type Load, type Scenario } from '../api'
 import type { Connection } from '../useStream'
 import { Card, WeekTag } from './Card'
+import { LoadCard } from './LoadCard'
 
 /** 아직 없는 시나리오: 로드맵 주차 (CLAUDE.md 5장) */
 const UPCOMING = [
@@ -12,7 +13,7 @@ const UPCOMING = [
   { title: 'DB 다운 · Redis 페일오버', sub: '정합성 확인', week: '17주' },
 ]
 
-export function ScenarioPanel({ experiments, connection }: { experiments: Experiment[]; connection: Connection }) {
+export function ScenarioPanel({ experiments, connection, load }: { experiments: Experiment[]; connection: Connection; load: Load | null | undefined }) {
   const [scenarios, setScenarios] = useState<Scenario[]>([])
   const [busy, setBusy] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -73,15 +74,7 @@ export function ScenarioPanel({ experiments, connection }: { experiments: Experi
         ))}
         {error && <p className="mt-1 text-crit">✕ {error}</p>}
       </Card>
-      <Card title="부하">
-        <div className="flex items-center gap-2 opacity-45">
-          <span className="flex-1">
-            k6 부하 같이 걸기
-            <span className="block text-xs text-ink-2">집 노트북(bank-cp3)에서 송금 200건/초</span>
-          </span>
-          <WeekTag>다음 조각</WeekTag>
-        </div>
-      </Card>
+      <LoadCard load={load} />
       <Card title="실험 스위치">
         {[
           ['락 전략', '13주'],

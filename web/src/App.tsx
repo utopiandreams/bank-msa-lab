@@ -27,7 +27,10 @@ export default function App() {
     e.injectedAt && { t: Date.parse(e.injectedAt), label: '주입' },
     e.releasedAt && { t: Date.parse(e.releasedAt), label: '해제' },
     e.recoveredAt && { t: Date.parse(e.recoveredAt), label: '회복' },
-  ].filter(Boolean) as Marker[])
+  ].filter(Boolean) as Marker[]).concat(snapshots.flatMap((s, i) => {
+    const before = snapshots[i - 1]?.load, after = s.load
+    return before && after && before.level !== after.level ? [{ t: Date.parse(s.at), label: after.level === 'normal' ? '부하↓' : '부하 ' + after.level }] : []
+  }))
 
   const from = now - WINDOW_MS
   const conn = connection === 'open' ? ['var(--color-good)', '연결됨'] : connection === 'connecting' ? ['var(--color-ink-2)', '연결 중'] : ['var(--color-warn)', '다시 연결 중']
@@ -44,7 +47,7 @@ export default function App() {
         <span className="tabular-nums text-ink-2">{clock(now)}</span>
       </header>
       <main className="grid grid-cols-[270px_1fr_330px] gap-3 px-5 pt-3 pb-5">
-        <ScenarioPanel experiments={experiments} connection={connection} />
+        <ScenarioPanel experiments={experiments} connection={connection} load={latest?.load} />
         <div className="flex flex-col gap-3">
           <ExperimentCard experiment={experiments[0]} />
           <Topology services={latest?.services ?? []} lag={latest?.metrics.consumerLag ?? 0} />
