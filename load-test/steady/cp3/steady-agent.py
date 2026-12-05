@@ -65,6 +65,20 @@ class Handler(BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(data)
 
+    def _body(self):
+        # Java HttpClient(chaos-control)는 길이 대신 chunked로 보낸다 → 둘 다 읽는다. 1KB 넘으면 자른다
+        if self.headers.get("Transfer-Encoding", "").lower() == "chunked":
+            data = b""
+            while len(data) <= 1024:
+                size = int(self.rfile.readline().split(b";")[0].strip() or b"0", 16)
+                if size == 0:
+                    self.rfile.readline()
+                    break
+                data += self.rfile.read(size)
+                self.rfile.readline()
+            return data
+        return self.rfile.read(min(int(self.headers.get("Content-Length", "0")), 1024))
+
     def do_GET(self):
         if self.path == "/level":
             self._send(200, read_level())
@@ -77,8 +91,7 @@ class Handler(BaseHTTPRequestHandler):
         if self.path != "/level":
             return self._send(404, {"message": "없는 경로"})
         try:
-            length = min(int(self.headers.get("Content-Length", "0")), 1024)
-            level = str(json.loads(self.rfile.read(length) or b"{}").get("level"))
+            level = str(json.loads(self._body() or b"{}").get("level"))
         except (ValueError, AttributeError):
             return self._send(400, {"message": "본문은 {\"level\": \"normal|1|2|3\"}"})
         if level not in LEVELS:
