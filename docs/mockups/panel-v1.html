@@ -1,0 +1,358 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>Bank Chaos Panel · 목업 v1</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+:root{
+  color-scheme: dark;
+  --page:#0b0b0b; --surface:#191919; --surface-2:#222; --hair:#303030; --axis:#474747;
+  --ink:#efefef; --ink-2:#9c9c9c; --ink-3:#6b6b6b;
+  --accent:#338ced;
+  --good:#0aac23; --warn:#fbb315; --crit:#dc3c3d;
+  --s1:#338ced; --s2:#e76624;
+  font-family: system-ui,-apple-system,"Segoe UI",sans-serif;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--page);color:var(--ink);font-size:13px}
+header{display:flex;align-items:center;gap:16px;padding:12px 20px;border-bottom:1px solid var(--hair)}
+header h1{font-size:15px;margin:0;font-weight:600}
+.mock{font-size:12px;color:var(--ink-2);border:1px solid var(--hair);border-radius:6px;padding:3px 8px}
+.spacer{flex:1}
+.clock{font-variant-numeric:tabular-nums;color:var(--ink-2)}
+main{display:grid;grid-template-columns:270px 1fr 330px;gap:12px;padding:12px 20px 20px}
+.card{background:var(--surface);border:1px solid rgba(255,255,255,.08);border-radius:10px;padding:14px}
+.card h2{font-size:12px;font-weight:600;color:var(--ink-2);margin:0 0 10px;letter-spacing:.02em}
+.week{font-size:10.5px;color:var(--ink-2);border:1px solid var(--hair);border-radius:4px;padding:1px 5px;white-space:nowrap}
+.col{display:flex;flex-direction:column;gap:12px}
+/* 왼쪽 */
+.scn{width:100%;text-align:left;background:var(--surface-2);border:1px solid var(--hair);color:var(--ink);border-radius:8px;padding:10px 12px;margin-bottom:8px;cursor:pointer;display:flex;align-items:center;gap:8px;font:inherit}
+.scn:hover:not(:disabled){border-color:var(--accent)}
+.scn.on{border-color:var(--accent);box-shadow:inset 3px 0 0 var(--accent)}
+.scn:disabled{opacity:.45;cursor:default}
+.scn .t{flex:1}
+.scn small{display:block;color:var(--ink-2);margin-top:2px}
+.row{display:flex;align-items:center;gap:8px;margin:8px 0}
+.row .lab{flex:1}
+.seg{display:inline-flex;border:1px solid var(--hair);border-radius:6px;overflow:hidden}
+.seg button{background:none;border:0;color:var(--ink-2);padding:4px 8px;font:inherit;cursor:pointer}
+.seg button.on{background:var(--surface-2);color:var(--ink)}
+.seg.off{opacity:.45;pointer-events:none}
+.tog{width:34px;height:18px;border-radius:9px;background:var(--hair);position:relative;cursor:pointer;flex:none;border:0}
+.tog::after{content:"";position:absolute;left:2px;top:2px;width:14px;height:14px;border-radius:50%;background:var(--ink-2);transition:left .15s}
+.tog.on{background:var(--accent)} .tog.on::after{left:18px;background:#fff}
+.tog.off{opacity:.45;pointer-events:none}
+/* 가운데 */
+.exp{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.steps{display:flex;gap:4px;flex:1;min-width:380px}
+.step{flex:1;padding:6px 8px;border-radius:6px;background:var(--surface-2);color:var(--ink-3);font-size:12px;text-align:center;border:1px solid transparent}
+.step.done{color:var(--ink-2)}
+.step.now{color:var(--ink);border-color:var(--accent)}
+.big{font-size:26px;font-weight:600;font-variant-numeric:tabular-nums}
+.sub{color:var(--ink-2);font-size:12px}
+.budget{height:6px;background:var(--surface-2);border-radius:3px;overflow:hidden;margin-top:6px}
+.budget i{display:block;height:100%;width:0;background:var(--accent);transition:width .1s linear}
+svg text{font-family:inherit}
+/* 오른쪽 */
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.tile{background:var(--surface-2);border-radius:8px;padding:10px 12px}
+.tile .l{color:var(--ink-2);font-size:12px}
+.tile .v{font-size:24px;font-weight:600;margin:4px 0 2px;font-variant-numeric:tabular-nums}
+.pill{display:inline-flex;align-items:center;gap:5px;font-size:11.5px;color:var(--ink-2)}
+.pill i{width:8px;height:8px;border-radius:50%;display:inline-block}
+/* 아래 */
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.chart{position:relative}
+.legend{display:flex;gap:12px;color:var(--ink-2);font-size:12px;margin:-4px 0 6px}
+.legend span::before{content:"";display:inline-block;width:12px;height:2px;margin-right:5px;vertical-align:middle;background:var(--c)}
+.tip{position:absolute;pointer-events:none;background:#0b0b0b;border:1px solid var(--hair);border-radius:6px;padding:6px 8px;font-size:12px;display:none;white-space:nowrap;font-variant-numeric:tabular-nums}
+.log{font-variant-numeric:tabular-nums;max-height:260px;overflow:auto}
+.log div{display:flex;gap:10px;padding:5px 0;border-bottom:1px solid var(--hair)}
+.log div:last-child{border-bottom:0}
+.log time{color:var(--ink-2);flex:none}
+.log .ic{flex:none;width:14px;text-align:center}
+.empty{color:var(--ink-3)}
+.ctrl{display:flex;gap:8px;align-items:center}
+.btn{background:var(--surface-2);border:1px solid var(--hair);color:var(--ink);border-radius:6px;padding:5px 10px;font:inherit;cursor:pointer}
+.note{color:var(--ink-2);font-size:12px;line-height:1.5;margin-top:8px}
+</style>
+</head>
+<body>
+<header>
+  <h1>Bank Chaos Panel</h1>
+  <span class="mock">목업 v1 · 숫자는 시뮬레이션 (12-03 실험 ffc7f1ca 모양을 흉내 냄)</span>
+  <span class="spacer"></span>
+  <div class="ctrl"><span class="sub">재생 속도</span>
+    <div class="seg" id="speed"><button data-v="1">1×</button><button data-v="4" class="on">4×</button><button data-v="10">10×</button></div>
+    <button class="btn" id="reset">처음으로</button>
+  </div>
+  <span class="clock" id="clock"></span>
+</header>
+
+<main>
+  <!-- 왼쪽: 실험 조작 -->
+  <div class="col">
+    <section class="card">
+      <h2>시나리오</h2>
+      <button class="scn" id="run"><span class="t">notification 죽이기<small>pod-failure 60초 · 회복 대기 1분</small></span><span class="week">12주 ✓</span></button>
+      <button class="scn" disabled><span class="t">외부 은행 3초 지연<small>NetworkChaos delay</small></span><span class="week">12주 다음</span></button>
+      <button class="scn" disabled><span class="t">동시 출금 폭격<small>k6 + 락 전략 스위치</small></span><span class="week">13주</span></button>
+      <button class="scn" disabled><span class="t">게이트웨이 느린 다운스트림<small>MVC / 가상 스레드 / WebFlux</small></span><span class="week">14주</span></button>
+      <button class="scn" disabled><span class="t">핫 파티션 · 컨슈머 죽이기<small>KEDA 오토스케일</small></span><span class="week">16주</span></button>
+      <button class="scn" disabled><span class="t">DB 다운 · Redis 페일오버<small>정합성 확인</small></span><span class="week">17주</span></button>
+    </section>
+    <section class="card">
+      <h2>부하</h2>
+      <div class="row"><span class="lab">k6로 부하 같이 걸기<br><span class="sub">송금 200건/초</span></span><span class="week">12주 다음</span><button class="tog" id="load" title="목업에서는 켤 수 있음"></button></div>
+      <div class="note">끄면 지금처럼 맥북 트래픽 발생기(아주 적은 양)만 흐른다고 가정해요. 켜고 다시 실행해 보세요.</div>
+    </section>
+    <section class="card">
+      <h2>실험 스위치</h2>
+      <div class="row"><span class="lab">락 전략</span><span class="week">13주</span></div>
+      <div class="seg off"><button class="on">원자적 UPDATE</button><button>낙관</button><button>비관</button><button>Redis</button></div>
+      <div class="row"><span class="lab">서킷 브레이커</span><span class="week">15주</span><button class="tog off"></button></div>
+      <div class="row"><span class="lab">멱등 처리</span><span class="week">13주</span><button class="tog on off"></button></div>
+      <div class="row"><span class="lab">게이트웨이 모드</span><span class="week">14주</span></div>
+      <div class="seg off"><button class="on">WebFlux</button><button>MVC</button><button>MVC+VT</button></div>
+    </section>
+  </div>
+
+  <!-- 가운데: 실험 진행 + 토폴로지 -->
+  <div class="col">
+    <section class="card">
+      <h2>지금 실험</h2>
+      <div class="exp">
+        <div class="steps" id="steps">
+          <div class="step" data-p="INJECTING">① 장애 거는 중</div>
+          <div class="step" data-p="FAULT_ACTIVE">② 장애 중</div>
+          <div class="step" data-p="RECOVERING">③ 회복 확인 중</div>
+          <div class="step" data-p="RECOVERED">④ 회복</div>
+        </div>
+        <div style="min-width:150px">
+          <div class="sub" id="bigLabel">회복 시간</div>
+          <div class="big" id="big">—</div>
+        </div>
+      </div>
+      <div class="sub" style="margin-top:10px" id="cond">회복 조건: 컨슈머 랙 = 0 그리고 준비 안 된 notification 파드 = 0</div>
+      <div class="budget" title="회복 대기 1분 중 쓴 시간"><i id="budget"></i></div>
+      <div class="sub" style="margin-top:4px" id="budgetText">회복 대기 1분 (해제 후 이 안에 조건을 못 채우면 "회복 실패")</div>
+    </section>
+    <section class="card">
+      <h2>서비스 지도 <span class="week" style="margin-left:6px">13주</span></h2>
+      <svg id="topo" viewBox="0 0 680 300" width="100%" style="max-height:300px" role="img" aria-label="서비스 토폴로지"></svg>
+    </section>
+    <div class="pair">
+      <section class="card chart" id="c1">
+        <h2>컨슈머 랙 (notification이 아직 못 읽은 이벤트 수)</h2>
+        <svg id="lagChart" viewBox="0 0 520 200" width="100%"></svg>
+        <div class="tip" id="tip1"></div>
+      </section>
+      <section class="card chart" id="c2">
+        <h2>이벤트 흐름 (건/초)</h2>
+        <div class="legend"><span style="--c:var(--s1)">발행 (transfer → Kafka)</span><span style="--c:var(--s2)">소비 (Kafka → notification)</span></div>
+        <svg id="rateChart" viewBox="0 0 520 180" width="100%"></svg>
+        <div class="tip" id="tip2"></div>
+      </section>
+    </div>
+  </div>
+
+  <!-- 오른쪽: 큰 숫자 -->
+  <div class="col">
+    <section class="card">
+      <h2>한눈에 보는 숫자</h2>
+      <div class="tiles" id="tiles"></div>
+      <div class="note">TPS·p99·에러율은 <b>송금 쪽</b> 숫자예요. notification이 죽어도 송금은 계속 되는지가 여기서 보여요.</div>
+    </section>
+    <section class="card">
+      <h2>타임라인</h2>
+      <div class="log" id="log"><div class="empty">왼쪽 "notification 죽이기"를 눌러 보세요.</div></div>
+    </section>
+    <section class="card">
+      <h2>Grafana <span class="week" style="margin-left:6px">13주</span></h2>
+      <div class="note" style="margin:0">자세히 볼 때는 여기서 "Bank · 서비스 RED" 대시보드를 실험 시간 범위로 바로 열어요 (iframe 임베드 자리).</div>
+    </section>
+  </div>
+
+</main>
+
+<script>
+const $ = s => document.querySelector(s);
+const C = {good:'#0aac23', warn:'#fbb315', crit:'#dc3c3d', ink:'#efefef', ink2:'#9c9c9c', hair:'#303030', axis:'#474747', s1:'#338ced', s2:'#e76624', surf:'#191919', surf2:'#222'};
+const STATUS = {good:['정상',C.good,'●'], warn:['따라잡는 중',C.warn,'▲'], crit:['장애',C.crit,'✕'], idle:['대기',C.ink2,'○']};
+
+// ── 시뮬레이션 모델 (12-03 실험의 모양: 주입 2초 → 60초 장애 → 해제 → 파드 Ready → 랙 소진) ──
+const INJ = 2, REL = 62, READY = 70, END = 110;
+let load = false, speed = 4, t = -1, running = false, startWall = null, samples = [], logged = new Set();
+const rate = () => load ? 200 : 0.18;          // 발행 속도 (건/초)
+const cap  = () => load ? 800 : 1.45;          // notification 따라잡기 속도
+const lagPeak = () => rate() * (READY - INJ);
+const recAt = () => READY + lagPeak() / (cap() - rate());
+function lagAt(x){ if (x < INJ) return 0; if (x < READY) return rate()*(x-INJ); return Math.max(0, lagPeak() - (cap()-rate())*(x-READY)); }
+function consAt(x){ if (x < INJ) return rate(); if (x < READY) return 0; return lagAt(x) > 0 ? cap() : rate(); }
+const notReady = x => (x >= INJ && x < READY) ? 1 : 0;
+function phase(x){ if (x < 0) return 'IDLE'; if (x < INJ) return 'INJECTING'; if (x < REL) return 'FAULT_ACTIVE'; if (x < recAt()) return 'RECOVERING'; return 'RECOVERED'; }
+
+const fmt = v => v >= 1000 ? Math.round(v).toLocaleString() : v >= 10 ? Math.round(v).toString() : v.toFixed(v === 0 ? 0 : 1);
+const wall = x => { const d = new Date((startWall ?? Date.now()) + x*1000); return d.toTimeString().slice(0,8); };
+
+// ── 토폴로지 ──
+const NODES = {
+  gateway:{x:10,y:127,label:'gateway'}, transfer:{x:190,y:127,label:'transfer'},
+  core:{x:360,y:20,label:'core'}, bankmock:{x:360,y:127,label:'bank-mock'},
+  kafka:{x:360,y:234,label:'Kafka'}, notification:{x:530,y:234,label:'notification'},
+  recon:{x:530,y:20,label:'reconciliation'}
+};
+const EDGES = [['gateway','transfer'],['transfer','core'],['transfer','bankmock'],['transfer','kafka'],['kafka','notification']];
+function nodeState(id, x){
+  if (id === 'notification'){ if (x < INJ) return 'good'; if (x < READY) return 'crit'; return lagAt(x) > 0 ? 'warn' : 'good'; }
+  if (id === 'kafka') return lagAt(x) > 0 && x >= INJ ? 'warn' : 'good';
+  return 'good';
+}
+function drawTopo(x){
+  const W=140,H=46; let s='';
+  for (const [a,b] of EDGES){
+    const A=NODES[a],B=NODES[b];
+    const x1=A.x+W, y1=A.y+H/2, x2=B.x, y2=B.y+H/2, mx=(x1+x2)/2;
+    s += '<path d="M'+x1+' '+y1+' C'+mx+' '+y1+' '+mx+' '+y2+' '+x2+' '+y2+'" fill="none" stroke="'+C.axis+'" stroke-width="2"/>';
+  }
+  const lag = x >= 0 ? lagAt(x) : 0;
+  if (lag > 0){ const A=NODES.kafka; s += '<text x="'+(A.x+W+15)+'" y="'+(A.y+H+20)+'" fill="'+C.ink+'" font-size="12" text-anchor="middle">랙 '+fmt(lag)+'</text>'; }
+  for (const id in NODES){
+    const n=NODES[id], st = x < 0 ? 'good' : nodeState(id, x); let [lab,col,ic]=STATUS[st]; if (id==='kafka' && st==='warn') lab='줄 쌓임';
+    const pods = id==='notification' ? (notReady(Math.max(x,0)) ? '파드 0/1' : '파드 1/1') : id==='kafka' ? '브로커 1/1' : id==='recon' ? '배치' : '파드 1/1';
+    s += '<g><rect x="'+n.x+'" y="'+n.y+'" width="'+W+'" height="'+H+'" rx="8" fill="'+C.surf2+'" stroke="'+col+'" stroke-width="'+(st==='good'?1.5:2.5)+'"/>'+
+         '<text x="'+(n.x+10)+'" y="'+(n.y+19)+'" fill="'+C.ink+'" font-size="13" font-weight="600">'+n.label+'</text>'+
+         '<text x="'+(n.x+10)+'" y="'+(n.y+36)+'" fill="'+C.ink2+'" font-size="11"><tspan fill="'+col+'">'+ic+'</tspan> '+lab+' · '+pods+'</text></g>';
+  }
+  $('#topo').innerHTML = s;
+}
+
+// ── 큰 숫자 ──
+function tile(l, v, st, note){
+  const [lab,col,ic] = STATUS[st];
+  return '<div class="tile"><div class="l">'+l+'</div><div class="v">'+v+'</div><span class="pill"><i style="background:'+col+'"></i>'+(note||lab)+'</span></div>';
+}
+function drawTiles(x){
+  const xx = Math.max(x,0), lag = x >= 0 ? lagAt(xx) : 0, nr = x >= 0 ? notReady(xx) : 0;
+  const jitter = 46 + Math.round(Math.sin(xx*1.7)*3 + Math.cos(xx*.6)*2);
+  $('#tiles').innerHTML =
+    tile('송금 TPS', fmt(rate()), 'good', '건/초') +
+    tile('송금 p99', jitter+'ms', 'good') +
+    tile('송금 에러율', '0.0%', 'good') +
+    tile('잔액 정합성', '일치', 'good', '잔액 합 = 원장') +
+    tile('컨슈머 랙', fmt(lag), lag === 0 ? 'good' : nr ? 'crit' : 'warn', lag === 0 ? '정상' : nr ? '쌓이는 중' : '줄어드는 중') +
+    tile('notification 파드', nr ? '0/1' : '1/1', nr ? 'crit' : 'good', nr ? '준비 안 됨' : '정상');
+}
+
+// ── 추이 차트 (선 2px, 세로 마커: 주입·해제·회복) ──
+const PAD = {l:44,r:12,t:22,b:24};
+function niceMax(v){ if (v <= 1) return 1; const p = Math.pow(10, Math.floor(Math.log10(v))); for (const m of [1,2,2.5,5,10]) if (m*p >= v) return m*p; }
+function drawChart(svgId, h, series, yMax){
+  const W=520, iw=W-PAD.l-PAD.r, ih=h-PAD.t-PAD.b;
+  const X = v => PAD.l + v/END*iw, Y = v => PAD.t + ih - v/yMax*ih;
+  let s='';
+  for (let i=0;i<=4;i++){ const v=yMax*i/4, y=Y(v);
+    s += '<line x1="'+PAD.l+'" x2="'+(W-PAD.r)+'" y1="'+y+'" y2="'+y+'" stroke="'+(i?C.hair:C.axis)+'" stroke-width="1"/>'+
+         '<text x="'+(PAD.l-6)+'" y="'+(y+4)+'" fill="'+C.ink2+'" font-size="11" text-anchor="end">'+fmt(v)+'</text>'; }
+  for (let v=0; v<=END; v+=20) s += '<text x="'+X(v)+'" y="'+(h-6)+'" fill="'+C.ink2+'" font-size="11" text-anchor="middle">'+v+'초</text>';
+  const marks = [[INJ,'주입'],[REL,'해제']]; if (t >= recAt()) marks.push([recAt(),'회복']);
+  for (const [mx,ml] of marks) if (t >= mx){ s += '<line x1="'+X(mx)+'" x2="'+X(mx)+'" y1="'+PAD.t+'" y2="'+(PAD.t+ih)+'" stroke="'+C.ink2+'" stroke-width="1"/><text x="'+(X(mx)+4)+'" y="'+(PAD.t-8)+'" fill="'+C.ink2+'" font-size="11">'+ml+'</text>'; }
+  for (const [key,col] of series){
+    if (!samples.length) continue;
+    const pts = samples.map(p => X(p.x).toFixed(1)+','+Y(p[key]).toFixed(1)).join(' ');
+    s += '<polyline points="'+pts+'" fill="none" stroke="'+col+'" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>';
+    const last = samples[samples.length-1];
+    s += '<circle cx="'+X(last.x)+'" cy="'+Y(last[key])+'" r="4" fill="'+col+'" stroke="'+C.surf+'" stroke-width="2"/>';
+  }
+  s += '<line class="xh" x1="0" x2="0" y1="'+PAD.t+'" y2="'+(PAD.t+ih)+'" stroke="'+C.ink2+'" stroke-width="1" visibility="hidden"/>';
+  s += '<rect x="'+PAD.l+'" y="'+PAD.t+'" width="'+iw+'" height="'+ih+'" fill="transparent" class="hit"/>';
+  $(svgId).innerHTML = s;
+  return {X, iw};
+}
+function hover(svgId, tipId, cardId, keys){
+  const svg = $(svgId), tip = $(tipId), card = $(cardId);
+  svg.addEventListener('mousemove', e => {
+    if (!samples.length) return;
+    const r = svg.getBoundingClientRect(), vx = (e.clientX - r.left) / r.width * 520;
+    const xs = (vx - PAD.l) / (520-PAD.l-PAD.r) * END;
+    let best = samples[0]; for (const p of samples) if (Math.abs(p.x-xs) < Math.abs(best.x-xs)) best = p;
+    const xh = svg.querySelector('.xh'); const px = PAD.l + best.x/END*(520-PAD.l-PAD.r);
+    xh.setAttribute('x1',px); xh.setAttribute('x2',px); xh.setAttribute('visibility','visible');
+    tip.innerHTML = '<div style="color:#9c9c9c">'+wall(best.x)+' · '+Math.round(best.x)+'초</div>' + keys.map(([k,l,c]) => '<div><span style="display:inline-block;width:10px;height:2px;background:'+c+';vertical-align:middle;margin-right:5px"></span>'+l+' <b>'+fmt(best[k])+'</b></div>').join('');
+    tip.style.display='block';
+    const cr = card.getBoundingClientRect();
+    tip.style.left = Math.min(e.clientX - cr.left + 12, cr.width - 150) + 'px'; tip.style.top = (e.clientY - cr.top + 12) + 'px';
+  });
+  svg.addEventListener('mouseleave', () => { tip.style.display='none'; const xh = svg.querySelector('.xh'); if (xh) xh.setAttribute('visibility','hidden'); });
+}
+
+// ── 타임라인 ──
+function addLog(key, x, ic, col, text){
+  if (logged.has(key)) return; logged.add(key);
+  const log = $('#log'); if (log.querySelector('.empty')) log.innerHTML = '';
+  const d = document.createElement('div');
+  d.innerHTML = '<time>'+wall(x)+'</time><span class="ic" style="color:'+col+'">'+ic+'</span><span>'+text+'</span>';
+  log.appendChild(d); log.scrollTop = log.scrollHeight;
+}
+function events(x){
+  if (x >= 0) addLog('start',0,'▶',C.ink2,'실험 시작: notification 죽이기'+(load?' + 부하 200건/초':''));
+  if (x >= INJ) addLog('inj',INJ,'✕',C.crit,'장애 적용 (pod-failure) · notification 파드 준비 안 됨 0/1');
+  if (x >= 30) addLog('mid',30,'▲',C.warn,'랙 '+fmt(lagAt(30))+' · 송금은 계속 성공 (Kafka가 줄을 세움)');
+  if (x >= REL) addLog('rel',REL,'○',C.ink2,'60초 지나 Chaos Mesh 해제 → 회복 확인 시작 (대기 1분)');
+  if (x >= READY) addLog('ready',READY,'●',C.good,'notification 파드 다시 준비 1/1 · 랙 '+fmt(lagPeak())+'부터 따라잡기 시작');
+  if (x >= recAt()) addLog('rec',recAt(),'✓',C.good,'회복: 랙 0, 준비 안 된 파드 0 → <b>회복 '+(recAt()-REL).toFixed(1)+'초</b>');
+}
+
+// ── 실험 진행 카드 ──
+const ORDER = ['INJECTING','FAULT_ACTIVE','RECOVERING','RECOVERED'];
+function drawExp(x){
+  const p = phase(x), i = ORDER.indexOf(p);
+  document.querySelectorAll('.step').forEach((el,k) => el.className = 'step' + (k < i || p==='RECOVERED' && k===i ? ' done' : '') + (k === i && p!=='RECOVERED' ? ' now' : '') + (p==='RECOVERED'&&k===3?' now':''));
+  if (p === 'IDLE'){ $('#bigLabel').textContent='회복 시간'; $('#big').textContent='—'; }
+  else if (p === 'RECOVERED'){ $('#bigLabel').textContent='회복 시간 (해제 → 조건 충족)'; $('#big').innerHTML=(recAt()-REL).toFixed(1)+'초'; }
+  else if (p === 'RECOVERING'){ $('#bigLabel').textContent='해제 후 지난 시간'; $('#big').textContent=(x-REL).toFixed(1)+'초'; }
+  else { $('#bigLabel').textContent='장애 남은 시간'; $('#big').textContent=Math.max(0, REL-x).toFixed(0)+'초'; }
+  const used = x < REL ? 0 : Math.min(1, (Math.min(x, recAt()) - REL)/60);
+  $('#budget').style.width = (used*100)+'%';
+  $('#budget').style.background = p==='RECOVERED' ? C.good : C.s1;
+  $('#cond').innerHTML = x < 0 ? '회복 조건: 컨슈머 랙 = 0 그리고 준비 안 된 notification 파드 = 0'
+    : '회복 조건: 컨슈머 랙 = 0 '+(lagAt(x)===0?'<span style="color:'+C.good+'">✓</span>':'<span style="color:'+C.warn+'">('+fmt(lagAt(x))+')</span>')+
+      ' · 준비 안 된 파드 = 0 '+(notReady(x)?'<span style="color:'+C.crit+'">(1)</span>':'<span style="color:'+C.good+'">✓</span>');
+}
+
+function render(){
+  const x = t;
+  drawExp(x); drawTopo(x); drawTiles(x);
+  const lm = niceMax(Math.max(lagPeak()*1.1, 1)), rm = niceMax(Math.max(cap()*1.1, 1));
+  drawChart('#lagChart', 200, [['lag',C.s1]], lm);
+  drawChart('#rateChart', 180, [['pub',C.s1],['cons',C.s2]], rm);
+  if (x >= 0) events(x);
+  $('#clock').textContent = new Date().toTimeString().slice(0,8);
+}
+function sampleUpTo(x){
+  let last = samples.length ? samples[samples.length-1].x : -1;
+  for (let s = Math.floor(last)+1; s <= x; s++) samples.push({x:s, lag:lagAt(s), pub:rate(), cons:consAt(s)});
+}
+function reset(){ running=false; t=-1; samples=[]; logged=new Set(); startWall=null; $('#run').classList.remove('on'); $('#log').innerHTML='<div class="empty">왼쪽 "notification 죽이기"를 눌러 보세요.</div>'; render(); }
+function start(){ reset(); running=true; t=0; startWall=Date.now(); $('#run').classList.add('on'); sampleUpTo(0); render(); }
+
+$('#run').onclick = start;
+$('#reset').onclick = reset;
+$('#load').onclick = e => { load = !load; e.currentTarget.classList.toggle('on', load); reset(); };
+document.querySelectorAll('#speed button').forEach(b => b.onclick = () => { speed=+b.dataset.v; document.querySelectorAll('#speed button').forEach(x=>x.classList.toggle('on', x===b)); });
+hover('#lagChart','#tip1','#c1',[['lag','랙',C.s1]]);
+hover('#rateChart','#tip2','#c2',[['pub','발행',C.s1],['cons','소비',C.s2]]);
+setInterval(() => {
+  if (running){ t += 0.1*speed; if (t >= END){ t = END; running = false; } sampleUpTo(t); render(); }
+  else $('#clock').textContent = new Date().toTimeString().slice(0,8);
+}, 100);
+
+// 스크린샷용: ?t=40&load=1
+const q = new URLSearchParams(location.search);
+if (q.get('load') === '1'){ load = true; $('#load').classList.add('on'); }
+if (q.has('t')){ startWall = Date.now(); t = +q.get('t'); $('#run').classList.add('on'); sampleUpTo(t); }
+render();
+</script>
+</body>
+</html>
