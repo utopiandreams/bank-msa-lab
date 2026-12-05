@@ -1,0 +1,5 @@
+# web(컨트롤 패널) 배포 설정. 차트 deploy/helm/web 기본값 위에 덮어쓴다
+image:
+  # CI(.github/workflows/web.yaml)가 빌드할 때마다 커밋 해시로 고쳐서 커밋한다. 손으로 고치지 않는다.
+  # 첫 push 전에는 이미지가 없어 잠깐 ImagePullBackOff → CI가 태그를 커밋하면 풀린다
+  tag: "initial"

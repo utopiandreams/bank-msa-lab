@@ -1,0 +1,33 @@
+# web: 장애 실험 컨트롤 패널 (정적 화면 + /api → chaos-control). 전용 차트 + web values
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: web
+  namespace: argocd
+  annotations:
+    argocd.argoproj.io/sync-wave: "3"   # chaos-control(2) 뒤: nginx가 시작할 때 chaos-control Service 이름을 찾는다
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/utopiandreams/bank-msa-lab.git
+    targetRevision: main
+    path: deploy/helm/web
+    helm:
+      releaseName: web
+      valueFiles:
+        - ../../apps/web/values.yaml   # 차트 경로 기준 상대 경로 (같은 레포 안이면 허용)
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: bank   # 모든 뱅킹 서비스를 한 네임스페이스에 둔다 (12주 차 RBAC의 단위)
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true
+    retry:
+      limit: 10
+      backoff:
+        duration: 10s
+        factor: 2
+        maxDuration: 3m

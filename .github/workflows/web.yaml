@@ -1,0 +1,70 @@
+# web(컨트롤 패널) CI: 이미지 빌드(amd64) → GHCR push → deploy/apps/web/values.yaml 태그 커밋 → Argo CD가 배포
+# 서비스 CI(services.yaml)와 나눈 이유: Gradle이 아니라 Node 빌드이고, web만 바뀌면 Spring 서비스를 다시 빌드할 필요가 없다
+name: web
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "web/**"
+      - ".github/workflows/web.yaml"
+  workflow_dispatch:
+
+concurrency:
+  group: web-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+  packages: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    env:
+      IMAGE: ghcr.io/${{ github.repository_owner }}/web
+      TAG: ${{ github.sha }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - uses: docker/setup-buildx-action@v4
+
+      # 타입 검사·빌드는 Dockerfile 안에서 (pnpm build = tsc + vite build). 실패하면 이미지가 안 만들어진다
+      - name: 이미지 빌드·push
+        uses: docker/build-push-action@v7
+        with:
+          context: web
+          platforms: linux/amd64
+          push: true
+          tags: ${{ env.IMAGE }}:${{ env.TAG }}
+          cache-from: type=gha,scope=web
+          cache-to: type=gha,mode=max,scope=web
+
+      # services.yaml과 같은 방식 (pitfalls 43): 시도마다 최신 main 위에서 태그 한 줄만, 더 새 태그는 덮지 않음, 끝까지 실패면 실패
+      - name: values 태그 갱신 커밋
+        run: |
+          f=deploy/apps/web/values.yaml
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          for i in 1 2 3 4 5; do
+            git fetch -q --shallow-since="7 days ago" origin main
+            git reset -q --hard FETCH_HEAD
+            cur=$(grep -E '^  tag:' "$f" | grep -oE '[0-9a-f]{7,40}' | head -1)
+            if [ -n "$cur" ] && [ "$cur" != "$TAG" ] && git merge-base --is-ancestor "$TAG" "$cur" 2>/dev/null; then
+              echo "이미 더 새 커밋(${cur::7})이 배포되어 있음 → 건너뜀"; exit 0
+            fi
+            sed -i -E "s|^(  tag: ).*|\1\"${TAG}\"|" "$f"
+            git add "$f"
+            if git diff --cached --quiet; then echo "태그가 이미 ${TAG::7}"; exit 0; fi
+            git commit -q -m "[deploy] web 이미지 ${TAG::7} 배포"
+            if git push -q origin HEAD:main; then exit 0; fi
+            sleep $((i * 3))
+          done
+          echo "::error::values 태그 커밋 push를 5번 시도했지만 실패"
+          exit 1

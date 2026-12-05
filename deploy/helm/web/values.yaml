@@ -1,0 +1,16 @@
+# 기본값. 배포마다 바뀌는 값(이미지 태그)은 deploy/apps/web/values.yaml
+image:
+  repository: ghcr.io/utopiandreams/web
+  tag: ""
+  pullPolicy: IfNotPresent
+
+ingress:
+  enabled: true
+  className: traefik
+  # 집 LAN 주소(MetalLB). 밖에서는 Tailscale(bank-cp3 서브넷 라우터)을 켜면 같은 주소로 들어온다.
+  # 인터넷 공개(Cloudflare Tunnel + Access)는 백로그: 이 화면은 버튼 하나로 장애를 내므로 인증 없이 공개하지 않는다
+  host: panel.172.30.1.240.nip.io
+
+resources:
+  requests: { cpu: 10m, memory: 16Mi }
+  limits: { memory: 64Mi }

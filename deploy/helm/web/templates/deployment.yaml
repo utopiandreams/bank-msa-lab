@@ -1,0 +1,54 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: web
+  labels:
+    app.kubernetes.io/name: web
+    app.kubernetes.io/version: {{ .Values.image.tag | quote }}
+    app.kubernetes.io/part-of: bank-msa-lab
+spec:
+  replicas: 1
+  revisionHistoryLimit: 3
+  strategy:
+    type: RollingUpdate
+    rollingUpdate: { maxSurge: 1, maxUnavailable: 0 }
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: web
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: web
+        app.kubernetes.io/version: {{ .Values.image.tag | quote }}
+        app.kubernetes.io/part-of: bank-msa-lab
+    spec:
+      automountServiceAccountToken: false   # 쿠버네티스 API를 부르지 않는다 (부르는 건 chaos-control)
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 101      # nginx-unprivileged 이미지의 nginx 사용자
+        seccompProfile: { type: RuntimeDefault }
+      containers:
+        - name: nginx
+          image: "{{ .Values.image.repository }}:{{ required "image.tag가 필요합니다" .Values.image.tag }}"
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          ports:
+            - name: http
+              containerPort: 8080
+          readinessProbe:
+            httpGet: { path: /healthz, port: http }
+            periodSeconds: 5
+          livenessProbe:
+            httpGet: { path: /healthz, port: http }
+            periodSeconds: 10
+          resources:
+            {{- toYaml .Values.resources | nindent 12 }}
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: { drop: ["ALL"] }
+          volumeMounts:
+            - name: tmp
+              mountPath: /tmp   # nginx-unprivileged는 pid·임시 파일을 /tmp에 쓴다
+      volumes:
+        - name: tmp
+          emptyDir: {}
