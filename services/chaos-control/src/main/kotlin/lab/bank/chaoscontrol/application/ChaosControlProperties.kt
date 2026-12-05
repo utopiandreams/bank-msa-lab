@@ -11,4 +11,5 @@ data class ChaosControlProperties(
     val tickIntervalMs: Long = 3000,
     val injectTimeout: Duration = Duration.ofSeconds(30),
     val releaseGrace: Duration = Duration.ofSeconds(60),
+    val historySize: Int = 200,
 )

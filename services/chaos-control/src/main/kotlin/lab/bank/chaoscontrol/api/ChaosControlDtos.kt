@@ -43,4 +43,29 @@ data class ScenarioResponse(
     val recovery: List<String>,
 )
 
+/** SSE "snapshot" 이벤트 (3초마다): 지표 + 서비스 파드 상태 + 지금 실험들 */
+data class PanelEvent(
+    val at: Instant,
+    val metrics: Map<String, Double?>,          // 이름은 application/PanelQueries. null = 모름
+    val services: List<ServiceResponse>,
+    val experiments: List<ExperimentResponse>,  // 최근 것부터
+)
+
+/** SSE "history" 이벤트 (연결 직후 한 번): 차트를 채울 지난 장면들 (오래된 것부터) */
+data class PanelHistoryEvent(
+    val snapshots: List<PanelSnapshotResponse>,
+)
+
+data class PanelSnapshotResponse(
+    val at: Instant,
+    val metrics: Map<String, Double?>,
+    val services: List<ServiceResponse>,
+)
+
+data class ServiceResponse(
+    val name: String,
+    val ready: Int?,     // 준비된 파드
+    val desired: Int?,   // 원하는 파드
+)
+
 data class ErrorResponse(val message: String)
