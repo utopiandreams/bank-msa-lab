@@ -449,3 +449,11 @@ TOCTOU = Time-of-check to time-of-use.
 - **원칙:** 재시도 루프는 끝까지 실패하면 **반드시 실패로 끝낸다** (`exit 1`). 충돌할 수 있는 rebase 대신 매번 최신 상태 위에서 다시 쓴다 (reset → 태그 한 줄 쓰기 → push). 늦게 끝난 옛 실행이 새 값을 덮지 않게 "내가 더 새 것인가"를 확인한다. 배포 결과는 CI 색이 아니라 **클러스터에 뜬 이미지**로 확인한다.
 - 🎤 "CI는 성공했는데 배포가 안 된 적이 있나요? 어떻게 알아챘나요?" / "GitOps에서 여러 CI 실행이 같은 파일을 고치면 어떻게 되나요?"
 - 📎 `.github/workflows/services.yaml` "values 태그 갱신 커밋"
+
+### 45. 처리하다 메모리가 터지면 커밋도 못 하고, 같은 메시지로 영원히 다시 죽는다
+
+- **장면 (2026-12-07):** 패널 서비스 지도에 reconciliation이 빨강. `CrashLoopBackOff`, 재시작 327번. 개발자가 직접 따라감: `describe` Events의 "프로브 Unhealthy"(증상) → Last State `OOMKilled`(원인) → 켜진 지 6초 만에 죽음 → `logs --previous` 마지막 줄이 Kafka 그룹 참여 → "커밋을 안 하지 않을까"
+- **함정:** 컨슈머가 메시지를 받아 처리하다 **프로세스째** 죽으면(OOMKilled = 커널이 바로 죽임, catch도 finally도 없음) 오프셋 커밋을 못 한다. 다시 뜨면 Kafka는 같은 메시지를 또 준다 → 또 죽는다 → 무한 반복. 코드의 "poison pill 건너뛰기"(예외를 잡아 넘기기)는 **예외일 때만** 동작해서 이 경우를 못 막는다. 앱 로그에도 에러가 안 남고, Events에는 프로브 실패만 보여 원인을 프로브로 오해하기 쉽다
+- **원칙:** ① 메모리를 입력 크기에 비례해 쓰지 않는다 (흘려 처리, 대량은 DB로) ② 같은 메시지로 N번 죽으면 격리하는 장치를 둔다 (처리 시작 기록 → 다시 떴을 때 같은 작업이 "시작했는데 안 끝남"이면 보류·경보, DLQ) ③ 판독 순서: Events보다 **Last State Reason**을 먼저, 앱 로그는 `--previous`로 죽기 직전을
+- 🎤 "컨슈머가 같은 메시지에서 계속 죽으면 어떻게 하나요?" / "OOMKilled와 애플리케이션 OutOfMemoryError는 뭐가 다른가요?" / "CrashLoopBackOff를 받으면 무엇부터 보나요?"
+- 📎 ADR-0006 결정 22 (통째로 메모리에서 판정, 대량은 스테이징 테이블로 미룸), `deploy/apps/reconciliation/values.yaml` 메모리 한도, pitfalls 20·30
