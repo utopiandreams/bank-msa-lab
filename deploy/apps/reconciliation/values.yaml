@@ -28,3 +28,10 @@ secretEnv:
 # 외부에 열지 않는다 (HTTP API 없음. actuator는 프로브용)
 ingress:
   enabled: false
+
+resources:
+  requests:
+    cpu: 100m
+    memory: 1Gi
+  limits:
+    memory: 1Gi
