@@ -152,6 +152,27 @@ UPDATE account SET balance = balance - :amt, version = version + 1
 - 🎤 "PostgreSQL에서 긴 트랜잭션이 특히 위험한 이유는?" → MVCC: VACUUM이 그 트랜잭션보다 뒤의 죽은 행을 못 지워 테이블이 부푼다. `idle_in_transaction_session_timeout`·`transaction_timeout`(17+)으로 막는다
 - 📎 `TransferResolutionUseCaseImpl` (회차 = 한 트랜잭션), ADR-0005 결정 5, `docs/design-drills/08-unknown-resolution.md` 2부, pitfalls 8, `timeouts-and-deadlines.md` (transaction_timeout)
 
+## 9. Write skew: 서로 다른 행을 써서 규칙이 깨진다 (2026-12-09 질문, 티켓 1 일일 이체 한도)
+
+💡 **핵심**
+- **정의:** 두 트랜잭션이 같은 데이터를 읽고 그 결과로 판단한 뒤, **각자 다른 행**을 쓴다. 하나씩 보면 둘 다 규칙을 지켰는데, 합치면 규칙이 깨진다
+- **예:** 한도 500만, 오늘 400만 쓴 계좌에 100만 송금 2건이 동시에 → 둘 다 `SUM = 400`을 읽고 통과 → 각자 **새 송금 행을 INSERT** → 600만. 고전 예: 당직 의사 2명이 동시에 "한 명은 남아 있네" 보고 둘 다 빠짐
+- **lost update와 다른 점:** lost update는 **같은 행**을 덮어쓴다 → 행 잠금·`@Version`·조건부 UPDATE가 잡는다. write skew는 **다른 행**을 쓰니 쓰기끼리 부딪히지 않는다 → 행 잠금도 `@Version`도 아무것도 못 본다. 깨지는 규칙이 "여러 행에 걸친 조건(합계·개수·존재 여부)"일 때 생긴다
+- **격리 수준:** PostgreSQL READ COMMITTED · REPEATABLE READ(스냅샷 격리) 모두 막지 못한다. SERIALIZABLE(SSI)은 읽은 범위와 쓴 행의 의존을 추적해 한쪽을 직렬화 오류로 죽인다 → 재시도 필요. (MySQL REPEATABLE READ는 잠금 읽기(FOR UPDATE)를 쓰면 넥스트키 락으로 범위를 잠가 막을 수 있음)
+- **막는 법:**
+  1. **충돌을 행으로 만든다 (materializing conflicts):** 규칙을 담은 행 하나를 만든다 (`daily_transfer_usage.used`). 그러면 다시 "행 하나 안의 조건" → 조건부 UPDATE·행 잠금이 통한다 ← **이번 개발자 선택**
+  2. 대표 행을 잠근다: 계좌(부모) 행을 `FOR UPDATE`로 잡고 그 안에서 SUM → 같은 계좌 요청이 줄 선다
+  3. SERIALIZABLE + 재시도
+  4. 네임드 락(advisory lock)으로 "이 계좌의 한도 판정"을 직렬화
+
+🎤 **면접 꼬리 질문**
+- write skew와 lost update의 차이는? 왜 `@Version`으로 못 막나?
+- 누적 행을 만들면 무엇을 대가로 치르나? (파생 값 동기화: 상태 전이와 같은 트랜잭션, 그날 첫 행 생성 경쟁)
+- REPEATABLE READ면 안전한가? (아니다, 스냅샷은 서로의 INSERT를 못 본다)
+- 쿠폰 중복 사용·좌석 초과 예약·회의실 중복 예약이 같은 모양인 이유
+
+📎 **정답지:** `docs/learning/feature-track.md` 티켓 1 결정 기록, Martin Kleppmann 『데이터 중심 애플리케이션 설계』 7장 (write skew, materializing conflicts), PostgreSQL 문서 "Transaction Isolation"
+
 ## ✍️ 내 말로 요약 (개발자)
 
 - "이 상황이면 뭘 쓰겠어요?"에 대한 내 답의 순서:

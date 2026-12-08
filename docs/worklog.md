@@ -631,6 +631,29 @@
 
 ---
 
+## 2026-12-07 ~ 09 · 역할 변경, 이력서 거꾸로 설계, 7주 차 판독 2~5, 티켓 1 설계
+
+**한 일**
+- 12-07 reconciliation CrashLoopBackOff: 개발자가 직접 Events → Last State(OOMKilled) → `logs --previous` 순으로 추적, 원인은 하루 7만 건(평소 트래픽 시작 뒤)을 메모리에서 판정 + 커밋 전에 죽어 같은 메시지 무한 반복. 임시 조치 메모리 1Gi(개발자), 근본 수정은 기능 트랙 5번(흘려 처리)
+- 역할 변경(개발자 "다 해 주니까 붕 뜬다"): 핵심 로직은 개발자, Claude는 티켓·재현 테스트·리뷰. 기능 트랙 `docs/learning/feature-track.md` 14개, 블라인드 부하 훈련
+- 이력서 거꾸로 설계 (이미 약 20곳 지원 중): bank-msa-lab 칸을 이야기 3개로 (① 동시성 ② 분산 경계 정합성 ③ 부하·장애 대응), k8s·관측성은 꼼삐와 겹쳐 한 줄 이하. 원재료는 공개 저장소 밖 `~/Documents/career/bank-msa-lab-재료.md` (직접 짠 것 / Claude가 짠 것 표시)
+- 7주 차 판독 2~5 (개발자, 20주 차 뒤에서 앞당김): 잠금 순서·데드락, 재시도와 천장, 느린 성공 vs 빠른 실패, lost update의 분포
+- 티켓 1 일일 이체 한도 설계 Q1~Q5 완료 (결정 기록은 feature-track)
+
+**결정 (개발자)**
+- 기능을 더 만들어 "규칙 모양에 따라 다른 락"을 직접 증명하는 쪽이 정리만 하는 것보다 낫다
+- 한도는 transfer (core는 돈의 정확성만, 정책은 업무 쪽), 보수적 집계(FAILED·CANCELLED만 제외), 누적 행 + `ON CONFLICT DO NOTHING`, 차감은 상태 전이 트랜잭션에서, 날짜는 요청 시각
+
+**배운 것**
+- write skew: 다른 행을 써서 합계 규칙이 깨짐, 행 잠금·@Version·REPEATABLE READ로 못 막음 → 충돌을 행으로 만들기 (`concurrency.md` 9절)
+- PostgreSQL은 UNIQUE 위반 시 트랜잭션 전체가 aborted → 잡지 말고 예외가 안 나는 문장으로
+
+**다음**
+- (Claude) 티켓 1 재현 테스트: 한도 직전 계좌에 동시 요청 → 초과 발생 → (개발자) 구현 → (a) 조건부 UPDATE vs (b) FOR UPDATE 비교
+- reconciliation 1Gi 반영·파드 상태 확인, 미커밋 문서 커밋
+
+---
+
 ## 이력서 소재 (계속 갱신)
 
 > 아직 "결과 수치"가 있는 실험은 없다. Phase 2(6~8주 차)부터 재현 → 해결 → 전후 수치가 쌓인다.
